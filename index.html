@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dokumentasi CRUD Reservasi Wisata</title>
+    <!-- Bootstrap 5 CSS CDN -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <!-- Custom CSS -->
+    <style>
+      body {
+        background-color: #f8f9fa;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+      .card {
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s ease;
+        margin-bottom: 2rem;
+      }
+      .card:hover {
+        transform: translateY(-5px);
+      }
+      .card-header {
+        font-weight: bold;
+      }
+      pre {
+        background-color: #f8f9fa;
+        padding: 15px;
+        border-radius: 5px;
+        border-left: 4px solid #0d6efd;
+        position: relative;
+      }
+      .copy-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 10;
+      }
+      .note {
+        background-color: #fff3cd;
+        border-left: 4px solid #ffc107;
+        padding: 15px;
+        margin-bottom: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container py-5">
+      <h1 class="text-center mb-5">Dokumentasi CRUD Reservasi Wisata</h1>
+
+      <!-- Struktur Folder -->
+      <div class="card">
+        <div class="card-header bg-primary text-white">
+          <h2>Struktur Folder</h2>
+        </div>
+        <div class="card-body">
+          <pre>
+reservasi_wisata/
+├── config/
+│   └── koneksi.php
+├── functions/
+│   └── crud.php
+├── pages/
+│   ├── reservasi/
+│   │   ├── index.php
+│   │   ├── create.php
+│   │   ├── edit.php
+│   │   └── delete.php
+├── index.php</pre
+          >
+        </div>
+      </div>
+
+      <!-- Bagian Koneksi Database -->
+      <div class="card">
+        <div class="card-header bg-success text-white">
+          <h2>1. File koneksi.php</h2>
+        </div>
+        <div class="card-body">
+          <p>
+            Buat file <code>config/koneksi.php</code> untuk koneksi database:
+          </p>
+
+          <pre><code class="language-php">&lt;?php
+$host = "localhost";
+$username = "root";
+$password = "";
+$database = "reservasi_wisata";
+
+// Membuat koneksi
+$conn = new mysqli($host, $username, $password, $database);
+
+// Cek koneksi
+if ($conn->connect_error) {
+    die("Koneksi gagal: " . $conn->connect_error);
+}
+?&gt;</code></pre>
+        </div>
+      </div>
+
+      <!-- Bagian Fungsi CRUD -->
+      <div class="card">
+        <div class="card-header bg-info text-white">
+          <h2>2. File functions/crud.php</h2>
+        </div>
+        <div class="card-body">
+          <p>File ini berisi semua fungsi dasar CRUD yang akan digunakan:</p>
+
+          <div class="mb-4">
+            <h4>Fungsi GetAllData</h4>
+            <button
+              class="btn btn-sm btn-primary copy-btn"
+              onclick="copyCode('getAllData')"
+            >
+              Salin
+            </button>
+            <pre id="getAllData"><code class="language-php">&lt;?php
+include "./config/koneksi.php";
+
+// Mengambil semua data
+function getAllData($table) {
+    global $conn;
+
+    $query = "SELECT * FROM $table";
+    $result = $conn->query($query);
+
+    if ($result->num_rows > 0) {
+        $data = [];
+        while ($row = $result->fetch_assoc()) {
+            $data[] = $row;
+        }
+        return $data;
+    } else {
+        return [];
+    }
+}</code></pre>
+          </div>
+
+          <div class="mb-4">
+            <h4>Fungsi Create</h4>
+            <button
+              class="btn btn-sm btn-primary copy-btn"
+              onclick="copyCode('createFunc')"
+            >
+              Salin
+            </button>
+            <pre id="createFunc"><code class="language-php">// CRUD Tambah data
+function create($table, $data, $types) {
+    global $conn;
+
+    $columns = implode(", ", array_keys($data));
+    $values = implode(", ", array_fill(0, count($data), "?"));
+
+    $query = "INSERT INTO $table ($columns) VALUES ($values)";
+
+    $stmt = $conn->prepare($query);
+
+    if ($stmt === false) {
+        return [
+            'status' => 'error',
+            'message' => 'Gagal: ' . htmlspecialchars($conn->error),
+        ];
+    }
+
+    $values = array_values($data);
+    $stmt->bind_param($types, ...$values);
+
+    if ($stmt->execute()) {
+        return [
+            'status' => 'success',
+            'message' => 'Data Berhasil Disimpan.',
+        ];
+    } else {
+        return [
+            'status' => 'error',
+            'message' => 'Gagal: ' . htmlspecialchars($stmt->error),
+        ];
+    }
+}</code></pre>
+          </div>
+
+          <div class="mb-4">
+            <h4>Fungsi GetDataByPrimary</h4>
+            <button
+              class="btn btn-sm btn-primary copy-btn"
+              onclick="copyCode('getDataByPrimary')"
+            >
+              Salin
+            </button>
+            <pre
+              id="getDataByPrimary"
+            ><code class="language-php">// Mengambil data berdasarkan ID
+function getDataByPrimary($table, $primary, $id) {
+    global $conn;
+
+    $query = "SELECT * FROM $table WHERE $primary = ?";
+    $stmt = $conn->prepare($query);
+    $stmt->bind_param("i", $id);
+
+    if ($stmt->execute()) {
+        $result = $stmt->get_result();
+        return $result->fetch_assoc();
+    } else {
+        return [
+            'status' => 'error',
+            'message' => 'Gagal: ' . htmlspecialchars($stmt->error),
+        ];
+    }
+}</code></pre>
+          </div>
+
+          <div class="mb-4">
+            <h4>Fungsi Update</h4>
+            <button
+              class="btn btn-sm btn-primary copy-btn"
+              onclick="copyCode('updateFunc')"
+            >
+              Salin
+            </button>
+            <pre id="updateFunc"><code class="language-php">// CRUD Update data
+function update($table, $data, $primary, $id, $types) {
+    global $conn;
+
+    $set_clause = implode(", ", array_map(function ($col) {
+        return "$col = ?";
+    }, array_keys($data)));
+
+    $types .= "i";
+    $query = "UPDATE $table SET $set_clause WHERE $primary = ?";
+
+    $stmt = $conn->prepare($query);
+
+    if ($stmt === false) {
+        return [
+            'status' => 'error',
+            'message' => 'Gagal: ' . htmlspecialchars($conn->error),
+        ];
+    }
+
+    $params = array_merge(array_values($data), [$id]);
+    $stmt->bind_param($types, ...$params);
+
+    if ($stmt->execute()) {
+        return [
+            'status' => 'success',
+            'message' => 'Data Berhasil Diubah.',
+        ];
+    } else {
+        return [
+            'status' => 'error',
+            'message' => 'Gagal: ' . htmlspecialchars($stmt->error),
+        ];
+    }
+}</code></pre>
+          </div>
+
+          <div class="mb-4">
+            <h4>Fungsi Delete</h4>
+            <button
+              class="btn btn-sm btn-primary copy-btn"
+              onclick="copyCode('deleteFunc')"
+            >
+              Salin
+            </button>
+            <pre id="deleteFunc"><code class="language-php">// CRUD Delete data
+function delete($table, $primary, $id) {
+    global $conn;
+
+    $query = "DELETE FROM $table WHERE $primary = ?";
+    $stmt = $conn->prepare($query);
+
+    if ($stmt === false) {
+        return [
+            'status' => 'error',
+            'message' => 'Gagal: ' . htmlspecialchars($conn->error),
+        ];
+    }
+
+    $stmt->bind_param("i", $id);
+
+    if ($stmt->execute()) {
+        return [
+            'status' => 'success',
+            'message' => 'Data Berhasil Dihapus.',
+        ];
+    } else {
+        return [
+            'status' => 'error',
+            'message' => 'Gagal: ' . htmlspecialchars($stmt->error),
+        ];
+    }
+}</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Implementasi untuk Reservasi Wisata -->
+      <div class="card">
+        <div class="card-header bg-warning text-dark">
+          <h2>3. Implementasi untuk Reservasi Wisata</h2>
+        </div>
+        <div class="card-body">
+          <div class="note">
+            <strong>Catatan:</strong> Pastikan sudah membuat tabel
+            reservasi_wisata dengan struktur berikut:
+            <pre>
+CREATE TABLE reservasi_wisata (
+  id INT(11) AUTO_INCREMENT PRIMARY KEY,
+  nama_pemesan VARCHAR(100) NOT NULL,
+  email VARCHAR(100) NOT NULL,
+  no_telepon VARCHAR(20) NOT NULL,
+  destinasi_wisata VARCHAR(100) NOT NULL,
+  tanggal_berangkat DATE NOT NULL,
+  jumlah_orang INT(11) NOT NULL,
+  catatan TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);</pre
+            >
+          </div>
+
+          <h4 class="mt-4">Contoh Penggunaan di index.php</h4>
+          <button
+            class="btn btn-sm btn-primary copy-btn"
+            onclick="copyCode('indexExample')"
+          >
+            Salin
+          </button>
+          <pre id="indexExample"><code class="language-php">&lt;?php
+require_once 'functions/crud.php';
+
+// Ambil semua data reservasi
+$reservasi = getAllData('reservasi_wisata');
+?&gt;
+
+&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+    &lt;title&gt;Daftar Reservasi Wisata&lt;/title&gt;
+    &lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;div class="container mt-5"&gt;
+        &lt;h2 class="mb-4"&gt;Daftar Reservasi Wisata&lt;/h2&gt;
+        &lt;a href="create.php" class="btn btn-primary mb-3"&gt;Buat Reservasi Baru&lt;/a&gt;
+        
+        &lt;table class="table table-striped"&gt;
+            &lt;thead&gt;
+                &lt;tr&gt;
+                    &lt;th&gt;ID&lt;/th&gt;
+                    &lt;th&gt;Nama Pemesan&lt;/th&gt;
+                    &lt;th&gt;Destinasi&lt;/th&gt;
+                    &lt;th&gt;Tanggal&lt;/th&gt;
+                    &lt;th&gt;Jumlah Orang&lt;/th&gt;
+                    &lt;th&gt;Aksi&lt;/th&gt;
+                &lt;/tr&gt;
+            &lt;/thead&gt;
+            &lt;tbody&gt;
+                &lt;?php foreach ($reservasi as $row): ?&gt;
+                &lt;tr&gt;
+                    &lt;td&gt;&lt;?= $row['id'] ?&gt;&lt;/td&gt;
+                    &lt;td&gt;&lt;?= $row['nama_pemesan'] ?&gt;&lt;/td&gt;
+                    &lt;td&gt;&lt;?= $row['destinasi_wisata'] ?&gt;&lt;/td&gt;
+                    &lt;td&gt;&lt;?= date('d/m/Y', strtotime($row['tanggal_berangkat'])) ?&gt;&lt;/td&gt;
+                    &lt;td&gt;&lt;?= $row['jumlah_orang'] ?&gt;&lt;/td&gt;
+                    &lt;td&gt;
+                        &lt;a href="edit.php?id=&lt;?= $row['id'] ?&gt;" class="btn btn-sm btn-warning"&gt;Edit&lt;/a&gt;
+                        &lt;a href="delete.php?id=&lt;?= $row['id'] ?&gt;" class="btn btn-sm btn-danger" onclick="return confirm('Yakin ingin menghapus?')"&gt;Hapus&lt;/a&gt;
+                    &lt;/td&gt;
+                &lt;/tr&gt;
+                &lt;?php endforeach; ?&gt;
+            &lt;/tbody&gt;
+        &lt;/table&gt;
+    &lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+
+          <h4 class="mt-4">Contoh Penggunaan di create.php</h4>
+          <button
+            class="btn btn-sm btn-primary copy-btn"
+            onclick="copyCode('createExample')"
+          >
+            Salin
+          </button>
+          <pre id="createExample"><code class="language-php">&lt;?php
+require_once '../functions/crud.php';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $data = [
+        'nama_pemesan' => $_POST['nama_pemesan'],
+        'email' => $_POST['email'],
+        'no_telepon' => $_POST['no_telepon'],
+        'destinasi_wisata' => $_POST['destinasi_wisata'],
+        'tanggal_berangkat' => $_POST['tanggal_berangkat'],
+        'jumlah_orang' => $_POST['jumlah_orang'],
+        'catatan' => $_POST['catatan']
+    ];
+    
+    $result = create('reservasi_wisata', $data, 'sssssis');
+    
+    if ($result['status'] === 'success') {
+        header('Location: index.php?success=1');
+        exit;
+    } else {
+        $error = $result['message'];
+    }
+}
+?&gt;
+
+&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+    &lt;title&gt;Buat Reservasi Baru&lt;/title&gt;
+    &lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;div class="container mt-5"&gt;
+        &lt;h2&gt;Buat Reservasi Wisata&lt;/h2&gt;
+        
+        &lt;?php if (isset($error)): ?&gt;
+            &lt;div class="alert alert-danger"&gt;&lt;?= $error ?&gt;&lt;/div&gt;
+        &lt;?php endif; ?&gt;
+        
+        &lt;form method="POST"&gt;
+            &lt;div class="mb-3"&gt;
+                &lt;label class="form-label"&gt;Nama Pemesan&lt;/label&gt;
+                &lt;input type="text" class="form-control" name="nama_pemesan" required&gt;
+            &lt;/div&gt;
+            &lt;div class="mb-3"&gt;
+                &lt;label class="form-label"&gt;Email&lt;/label&gt;
+                &lt;input type="email" class="form-control" name="email" required&gt;
+            &lt;/div&gt;
+            &lt;div class="mb-3"&gt;
+                &lt;label class="form-label"&gt;No Telepon&lt;/label&gt;
+                &lt;input type="text" class="form-control" name="no_telepon" required&gt;
+            &lt;/div&gt;
+            &lt;div class="mb-3"&gt;
+                &lt;label class="form-label"&gt;Destinasi Wisata&lt;/label&gt;
+                &lt;select class="form-select" name="destinasi_wisata" required&gt;
+                    &lt;option value=""&gt;Pilih Destinasi&lt;/option&gt;
+                    &lt;option value="Bali"&gt;Bali&lt;/option&gt;
+                    &lt;option value="Yogyakarta"&gt;Yogyakarta&lt;/option&gt;
+                    &lt;option value="Lombok"&gt;Lombok&lt;/option&gt;
+                    &lt;option value="Raja Ampat"&gt;Raja Ampat&lt;/option&gt;
+                &lt;/select&gt;
+            &lt;/div&gt;
+            &lt;div class="mb-3"&gt;
+                &lt;label class="form-label"&gt;Tanggal Berangkat&lt;/label&gt;
+                &lt;input type="date" class="form-control" name="tanggal_berangkat" required&gt;
+            &lt;/div&gt;
+            &lt;div class="mb-3"&gt;
+                &lt;label class="form-label"&gt;Jumlah Orang&lt;/label&gt;
+                &lt;input type="number" class="form-control" name="jumlah_orang" min="1" required&gt;
+            &lt;/div&gt;
+            &lt;div class="mb-3"&gt;
+                &lt;label class="form-label"&gt;Catatan&lt;/label&gt;
+                &lt;textarea class="form-control" name="catatan"&gt;&lt;/textarea&gt;
+            &lt;/div&gt;
+            &lt;button type="submit" class="btn btn-primary"&gt;Simpan&lt;/button&gt;
+        &lt;/form&gt;
+    &lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+        </div>
+      </div>
+
+      <div class="alert alert-info">
+        <h4>Catatan Penting:</h4>
+        <ul>
+          <li>
+            Parameter <code>$types</code> pada fungsi CRUD mengacu pada tipe
+            data:
+            <ul>
+              <li>s = string</li>
+              <li>i = integer</li>
+              <li>d = double</li>
+              <li>b = blob</li>
+            </ul>
+          </li>
+          <li>Untuk keamanan, selalu validasi input sebelum memproses data</li>
+          <li>Gunakan prepared statements untuk mencegah SQL injection</li>
+          <li>Implementasikan autentikasi jika diperlukan</li>
+        </ul>
+      </div>
+
+      <!-- Bagian Implementasi Update -->
+      <div class="card mt-4">
+        <div class="card-header bg-secondary text-white">
+          <h2>4. Implementasi Update (edit.php)</h2>
+        </div>
+        <div class="card-body">
+          <p>
+            Berikut contoh implementasi fungsi update untuk mengedit data
+            reservasi:
+          </p>
+
+          <button
+            class="btn btn-sm btn-primary copy-btn"
+            onclick="copyCode('updateExample')"
+          >
+            Salin
+          </button>
+          <pre id="updateExample"><code class="language-php">&lt;?php
+require_once '../functions/crud.php';
+
+$id = $_GET['id'];
+$reservasi = getDataByPrimary('reservasi_wisata', 'id', $id);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $data = [
+        'nama_pemesan' => $_POST['nama_pemesan'],
+        'email' => $_POST['email'],
+        'no_telepon' => $_POST['no_telepon'],
+        'destinasi_wisata' => $_POST['destinasi_wisata'],
+        'tanggal_berangkat' => $_POST['tanggal_berangkat'],
+        'jumlah_orang' => $_POST['jumlah_orang'],
+        'catatan' => $_POST['catatan']
+    ];
+    
+    $result = update('reservasi_wisata', $data, 'id', $id, 'sssssis');
+    
+    if ($result['status'] === 'success') {
+        header('Location: index.php?success=edit');
+        exit;
+    } else {
+        $error = $result['message'];
+    }
+}
+?&gt;
+
+&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+    &lt;title&gt;Edit Reservasi&lt;/title&gt;
+    &lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;div class="container mt-5"&gt;
+        &lt;h2&gt;Edit Reservasi Wisata&lt;/h2&gt;
+        
+        &lt;?php if (isset($error)): ?&gt;
+            &lt;div class="alert alert-danger"&gt;&lt;?= $error ?&gt;&lt;/div&gt;
+        &lt;?php endif; ?&gt;
+        
+        &lt;form method="POST"&gt;
+            &lt;div class="mb-3"&gt;
+                &lt;label class="form-label"&gt;Nama Pemesan&lt;/label&gt;
+                &lt;input type="text" class="form-control" name="nama_pemesan" 
+                       value="&lt;?= htmlspecialchars($reservasi['nama_pemesan']) ?&gt;" required&gt;
+            &lt;/div&gt;
+            &lt;div class="mb-3"&gt;
+                &lt;label class="form-label"&gt;Email&lt;/label&gt;
+                &lt;input type="email" class="form-control" name="email" 
+                       value="&lt;?= htmlspecialchars($reservasi['email']) ?&gt;" required&gt;
+            &lt;/div&gt;
+            &lt;div class="mb-3"&gt;
+                &lt;label class="form-label"&gt;No Telepon&lt;/label&gt;
+                &lt;input type="text" class="form-control" name="no_telepon" 
+                       value="&lt;?= htmlspecialchars($reservasi['no_telepon']) ?&gt;" required&gt;
+            &lt;/div&gt;
+            &lt;div class="mb-3"&gt;
+                &lt;label class="form-label"&gt;Destinasi Wisata&lt;/label&gt;
+                &lt;select class="form-select" name="destinasi_wisata" required&gt;
+                    &lt;option value="Bali" &lt;?= $reservasi['destinasi_wisata'] == 'Bali' ? 'selected' : '' ?&gt;&gt;Bali&lt;/option&gt;
+                    &lt;option value="Yogyakarta" &lt;?= $reservasi['destinasi_wisata'] == 'Yogyakarta' ? 'selected' : '' ?&gt;&gt;Yogyakarta&lt;/option&gt;
+                    &lt;option value="Lombok" &lt;?= $reservasi['destinasi_wisata'] == 'Lombok' ? 'selected' : '' ?&gt;&gt;Lombok&lt;/option&gt;
+                    &lt;option value="Raja Ampat" &lt;?= $reservasi['destinasi_wisata'] == 'Raja Ampat' ? 'selected' : '' ?&gt;&gt;Raja Ampat&lt;/option&gt;
+                &lt;/select&gt;
+            &lt;/div&gt;
+            &lt;div class="mb-3"&gt;
+                &lt;label class="form-label"&gt;Tanggal Berangkat&lt;/label&gt;
+                &lt;input type="date" class="form-control" name="tanggal_berangkat" 
+                       value="&lt;?= $reservasi['tanggal_berangkat'] ?&gt;" required&gt;
+            &lt;/div&gt;
+            &lt;div class="mb-3"&gt;
+                &lt;label class="form-label"&gt;Jumlah Orang&lt;/label&gt;
+                &lt;input type="number" class="form-control" name="jumlah_orang" 
+                       value="&lt;?= $reservasi['jumlah_orang'] ?&gt;" min="1" required&gt;
+            &lt;/div&gt;
+            &lt;div class="mb-3"&gt;
+                &lt;label class="form-label"&gt;Catatan&lt;/label&gt;
+                &lt;textarea class="form-control" name="catatan"&gt;&lt;?= htmlspecialchars($reservasi['catatan']) ?&gt;&lt;/textarea&gt;
+            &lt;/div&gt;
+            &lt;button type="submit" class="btn btn-primary"&gt;Update&lt;/button&gt;
+        &lt;/form&gt;
+    &lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+
+          <h4 class="mt-4">Penjelasan:</h4>
+          <ul>
+            <li>
+              Menggunakan fungsi <code>getDataByPrimary()</code> untuk mengambil
+              data yang akan diedit
+            </li>
+            <li>
+              Menggunakan fungsi <code>update()</code> untuk menyimpan perubahan
+            </li>
+            <li>
+              Parameter types 'sssssis' menunjukkan tipe data masing-masing
+              field:
+              <ul>
+                <li>s (string) - nama_pemesan</li>
+                <li>s (string) - email</li>
+                <li>s (string) - no_telepon</li>
+                <li>s (string) - destinasi_wisata</li>
+                <li>
+                  s (string) - tanggal_berangkat (disimpan sebagai string dalam
+                  format YYYY-MM-DD)
+                </li>
+                <li>i (integer) - jumlah_orang</li>
+                <li>s (string) - catatan</li>
+              </ul>
+            </li>
+            <li>
+              Menggunakan <code>htmlspecialchars()</code> untuk mencegah XSS
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Bagian Implementasi Delete -->
+      <div class="card mt-4">
+        <div class="card-header bg-danger text-white">
+          <h2>5. Implementasi Delete (delete.php)</h2>
+        </div>
+        <div class="card-body">
+          <p>
+            Berikut contoh implementasi fungsi delete untuk menghapus data
+            reservasi:
+          </p>
+
+          <button
+            class="btn btn-sm btn-primary copy-btn"
+            onclick="copyCode('deleteExample')"
+          >
+            Salin
+          </button>
+          <pre id="deleteExample"><code class="language-php">&lt;?php
+require_once '../functions/crud.php';
+
+$id = $_GET['id'];
+
+// Konfirmasi penghapusan
+if (isset($_GET['confirm']) && $_GET['confirm'] === 'yes') {
+    $result = delete('reservasi_wisata', 'id', $id);
+    
+    if ($result['status'] === 'success') {
+        header('Location: ../reservasi/index.php?success=delete');
+        exit;
+    } else {
+        die($result['message']);
+    }
+} else {
+    // Tampilkan konfirmasi
+    header('Location: ../reservasi/index.php?error=delete_not_confirmed');
+    exit;
+}
+?&gt;</code></pre>
+
+          <h4 class="mt-4">Penjelasan:</h4>
+          <ul>
+            <li>
+              Menggunakan fungsi <code>delete()</code> untuk menghapus data
+            </li>
+            <li>Menerapkan mekanisme konfirmasi sebelum penghapusan</li>
+            <li>Parameter 'id' menunjukkan primary key yang digunakan</li>
+            <li>Redirect ke halaman index dengan parameter status</li>
+          </ul>
+
+          <div class="alert alert-warning mt-4">
+            <h5>Tambahan untuk Konfirmasi Delete di JavaScript:</h5>
+            <p>
+              Anda bisa menambahkan konfirmasi di sisi client sebelum mengirim
+              permintaan delete:
+            </p>
+            <pre><code class="language-html">&lt;script&gt;
+function confirmDelete() {
+    return confirm('Apakah Anda yakin ingin menghapus reservasi ini?');
+}
+&lt;/script&gt;
+
+&lt;a href="delete.php?id=&lt;?= $id ?&gt;" class="btn btn-danger" onclick="return confirmDelete()"&gt;
+    Hapus
+&lt;/a&gt;</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bagian Pesan Feedback -->
+      <div class="card mt-4">
+        <div class="card-header bg-info text-white">
+          <h2>6. Menangani Feedback Operasi CRUD</h2>
+        </div>
+        <div class="card-body">
+          <p>
+            Berikut cara menampilkan pesan sukses/gagal setelah operasi CRUD:
+          </p>
+
+          <pre><code class="language-php">&lt;?php if (isset($_GET['success'])): ?&gt;
+    &lt;div class="alert alert-success alert-dismissible fade show" role="alert"&gt;
+        &lt;?php
+        switch ($_GET['success']) {
+            case 'create':
+                echo 'Reservasi berhasil dibuat!';
+                break;
+            case 'edit':
+                echo 'Reservasi berhasil diperbarui!';
+                break;
+            case 'delete':
+                echo 'Reservasi berhasil dihapus!';
+                break;
+        }
+        ?&gt;
+        &lt;button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"&gt;&lt;/button&gt;
+    &lt;/div&gt;
+&lt;?php endif; ?&gt;
+
+&lt;?php if (isset($_GET['error'])): ?&gt;
+    &lt;div class="alert alert-danger alert-dismissible fade show" role="alert"&gt;
+        &lt;?php
+        switch ($_GET['error']) {
+            case 'delete_not_confirmed':
+                echo 'Penghapusan dibatalkan!';
+                break;
+            // Tambahkan case error lainnya
+        }
+        ?&gt;
+        &lt;button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"&gt;&lt;/button&gt;
+    &lt;/div&gt;
+&lt;?php endif; ?&gt;</code></pre>
+        </div>
+      </div>
+
+      <script>
+        // Fungsi untuk menyalin kode
+        function copyCode(elementId) {
+          const codeElement = document.getElementById(elementId);
+          const range = document.createRange();
+          range.selectNode(codeElement);
+          window.getSelection().removeAllRanges();
+          window.getSelection().addRange(range);
+
+          try {
+            const successful = document.execCommand("copy");
+            if (successful) {
+              alert("Kode berhasil disalin!");
+            } else {
+              alert("Gagal menyalin kode");
+            }
+          } catch (err) {
+            alert("Error saat menyalin: " + err);
+          }
+
+          window.getSelection().removeAllRanges();
+        }
+      </script>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    <script>
+      function copyCode(elementId) {
+        const codeElement = document.getElementById(elementId);
+        const codeToCopy = codeElement.textContent;
+
+        navigator.clipboard
+          .writeText(codeToCopy)
+          .then(() => {
+            alert("Kode berhasil disalin!");
+          })
+          .catch((err) => {
+            alert("Gagal menyalin kode: " + err);
+          });
+      }
+    </script>
+  </body>
+</html>
